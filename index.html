@@ -162,7 +162,10 @@ const dbq=(m,f)=>db().then(d=>new Promise((r,j)=>{const t=d.transaction('v',m),q
 async function loadRecs(){try{const ks=await dbq('readonly',s=>s.getAllKeys());for(const k of ks)mem[k]=await dbq('readonly',s=>s.get(k))}catch(e){}}
 /* ---------- الصوت ---------- */
 const au=$('#au');let bank=null,cur=null,busy=0,curUrl=null,SR=24000;
-async function getBank(){if(bank)return bank;const r=await fetch('audio.mp3');if(!r.ok)throw Error('net');return bank=await r.arrayBuffer()}
+async function getBank(){if(bank)return bank;const r=await fetch('audio.mp3');if(!r.ok)throw Error('net');let b=await r.arrayBuffer();const n=Object.values(TR).reduce((a,x)=>Math.max(a,x.o+x.n),0),h=new Uint8Array(b,0,Math.min(10,b.byteLength));
+ /* بعض الأجهزة تضيف وسم ID3 ببداية الملف عند الحفظ، فنتجاوزه */
+ let k=h[0]===73&&h[1]===68&&h[2]===51?10+(h[6]<<21|h[7]<<14|h[8]<<7|h[9]):0;if(b.byteLength-k<n)k=0;
+ if(b.byteLength<n)throw Error('short');return bank=k?b.slice(k):b}
 const mp3=k=>bank.slice(TR[k].o,TR[k].o+TR[k].n);
 async function dec(buf){let c;try{c=new OfflineAudioContext(1,1,SR)}catch(e){SR=44100;c=new (window.OfflineAudioContext||webkitOfflineAudioContext)(1,1,SR)}
  const b=await new Promise((r,j)=>{const p=c.decodeAudioData(buf,r,j);if(p&&p.then)p.then(r,j)});
